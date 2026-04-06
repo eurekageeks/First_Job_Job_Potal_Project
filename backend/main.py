@@ -40,7 +40,7 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 # -----------------------
 # MongoDB
 # -----------------------
-client = MongoClient("mongodb://localhost:27017")
+client = MongoClient("mongodb+srv://sujaldubey35_db_user:uyaZCESOxWVLEIRR@cluster0.xax98el.mongodb.net/?appName=Cluster0")
 db = client["job_portal"]
 users_collection = db["users"]
 
