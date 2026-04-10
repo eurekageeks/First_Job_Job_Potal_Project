@@ -8,7 +8,10 @@ export const useAuth = () => useContext(AuthContext);
 const API_BASE_URL = "http://127.0.0.1:8000";
 
 export const AuthProvider = ({ children }) => {
-const [user, setUser] = useState(null);
+const [user, setUser] = useState(() => {
+  const storedUser = localStorage.getItem("user");
+  return storedUser ? JSON.parse(storedUser) : null;
+});
 const logout = () => {
   localStorage.removeItem("token");
   localStorage.removeItem("user");
@@ -18,9 +21,9 @@ const logout = () => {
   const register = async (formData) => {
     try {
       const res = await axios.post(
-        `${API_BASE_URL}/auth/register`,
-        formData
-      );
+  `${API_BASE_URL}/register`,
+  formData
+);
 
       return { success: true, ...res.data };
 
@@ -31,12 +34,7 @@ const logout = () => {
       };
     }
   };
-  useEffect(() => {
-  const storedUser = localStorage.getItem("user");
-  if (storedUser) {
-    setUser(JSON.parse(storedUser));
-  }
-}, []);
+ 
   // ✅ LOGIN (FIXED)
   const login = async (data) => {
     try {

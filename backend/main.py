@@ -28,9 +28,10 @@ app = FastAPI()
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000"
-    ],
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173"
+],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -72,19 +73,18 @@ class CompanyProfile(BaseModel):
 # -----------------------
 # AUTH ROUTES
 # -----------------------
-@app.post("/auth/register")
-def register(user: RegisterUser):
-    if users_collection.find_one({"email": user.email}):
-        raise HTTPException(status_code=400, detail="User already exists")
-
-    users_collection.insert_one({
+@app.post("/register")
+async def register(user: RegisterUser):
+    new_user = {
         "name": user.name,
         "email": user.email,
         "password": hash_password(user.password),
         "role": user.role
-    })
+    }
 
-    return {"success": True}
+    users_collection.insert_one(new_user)
+
+    return {"message": "User registered"}
 
 
 @app.post("/auth/login")
@@ -100,14 +100,15 @@ def login(data: LoginSchema):
     })
 
     return {
-        "success": True,
-        "token": token,
-        "user": {
-            "_id": str(user["_id"]),
-            "email": user["email"],
-            "role": user["role"]
-        }
+    "success": True,
+    "token": token,
+    "user": {
+        "_id": str(user["_id"]),
+        "name": user["name"],   # ADD THIS
+        "email": user["email"],
+        "role": user["role"]
     }
+}
 
 
 @app.get("/auth/me")
@@ -238,20 +239,33 @@ def add_certification(user_id: str, certification: dict):
     )
     return {"success": True}
 @app.put("/employer/company-profile/{user_id}")
-def update_company_profile(user_id: str, profile: CompanyProfile):
+def update_company_profile(
+    user_id: str,
+    profile: CompanyProfile,
+    current_user: dict = Depends(get_current_user)
+):
 
     try:
         users_collection.update_one(
             {"_id": ObjectId(user_id)},
-            {"$set": {"companyProfile": profile.dict()}}
+            {
+                "$set": {
+                    "companyProfile.companyName": profile.companyName,
+                    "companyProfile.website": profile.website,
+                    "companyProfile.industry": profile.industry,
+                    "companyProfile.companySize": profile.companySize,
+                    "companyProfile.foundedYear": profile.foundedYear,
+                    "companyProfile.linkedinPage": profile.linkedinPage,
+                    "companyProfile.location": profile.location,
+                    "companyProfile.description": profile.description
+                }
+            }
         )
+
     except InvalidId:
         raise HTTPException(status_code=400, detail="Invalid user id")
 
-    return {
-        "message": "Profile updated",
-        "companyProfile": profile.dict()
-    }
+    return {"message": "Profile updated"}
     
 
 
@@ -270,7 +284,10 @@ async def upload_logo(user_id: str, file: UploadFile = File(...)):
         {"$set": {"companyProfile.logo": file_location}}
     )
 
-    return {"message": "Logo uploaded"}
+    return {
+    "message": "Logo uploaded",
+    "logo": file_location
+}
 
 @app.post("/employer/upload-cover/{user_id}")
 async def upload_cover(user_id: str, file: UploadFile = File(...)):
@@ -287,10 +304,16 @@ async def upload_cover(user_id: str, file: UploadFile = File(...)):
         {"$set": {"companyProfile.coverImage": file_location}}
     )
 
-    return {"message": "Cover uploaded"}
+    return {
+    "message": "Cover uploaded",
+    "coverImage": file_location
+}
 
 @app.get("/employer/company-profile/{user_id}")
-def get_company_profile(user_id: str):
+def get_company_profile(
+    user_id: str,
+    current_user: dict = Depends(get_current_user)
+):
 
     user = users_collection.find_one({"_id": ObjectId(user_id)})
 

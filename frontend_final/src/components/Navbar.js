@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from "react";
 import {
   AppBar,
   Toolbar,
@@ -37,6 +37,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 
 const Navbar = () => {
   const { user, logout, loading } = useAuth();
+  console.log("User data:", user);
   const [anchorEl, setAnchorEl] = useState(null);
   const [notificationAnchorEl, setNotificationAnchorEl] = useState(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -46,12 +47,20 @@ const Navbar = () => {
   const location = useLocation();
 
   // Safe user data access
-  const userName = user?.name || user?.username || 'User';
-  const userType = user?.role || 'jobseeker';
-  const userInitial = userName.charAt(0).toUpperCase();
+  // Safe user data access
+const userName =
+  user?.name ||
+  user?.username ||
+  user?.full_name ||
+  "User";
+
+const userType = user?.role || "jobseeker";
+
+const userInitial = userName ? userName.charAt(0).toUpperCase() : "U";
+  const avatarRef = useRef(null);
 
   const handleMenu = (event) => {
-    setAnchorEl(event.currentTarget);
+    setAnchorEl(avatarRef.current);
   };
 
   const handleNotificationMenu = (event) => {
@@ -73,8 +82,11 @@ const Navbar = () => {
     }, 0);
   };
 
+
+
 const handleDashboard = () => {
-  handleClose();   // close menu first
+  setAnchorEl(null);
+  setNotificationAnchorEl(null);
 
   const role = user?.role;
 
@@ -86,10 +98,11 @@ const handleDashboard = () => {
 };
 
   const handleNavigation = (path) => {
-    navigate(path);
-    handleClose();
-    setMobileMenuOpen(false);
-  };
+  setAnchorEl(null);
+  setNotificationAnchorEl(null);
+  setMobileMenuOpen(false);
+  navigate(path);
+};
 
   const menuItems = [
     { label: 'Home', path: '/', icon: <Home /> },
@@ -368,9 +381,10 @@ const handleDashboard = () => {
                 </IconButton>
 
                 <Menu
-                  anchorEl={notificationAnchorEl}
+                  anchorEl={notificationAnchorEl || null}
                   open={Boolean(notificationAnchorEl)}
                   onClose={handleClose}
+                  keepMounted
                   PaperProps={{
                     sx: {
                       mt: 1.5,
@@ -409,6 +423,7 @@ const handleDashboard = () => {
                 {/* User Menu */}
                 <IconButton 
                   color="inherit" 
+                  ref={avatarRef}
                   onClick={handleMenu}
                   sx={{
                     borderRadius: 2,
@@ -431,12 +446,13 @@ const handleDashboard = () => {
                     {userInitial}
                   </Avatar>
                 </IconButton>
-
+              
                 <Menu
-                  anchorEl={anchorEl}
-                  open={Boolean(anchorEl)}
-                  onClose={handleClose}
-                  PaperProps={{
+                   anchorEl={anchorEl || null}
+                   open={Boolean(anchorEl)}
+                   onClose={handleClose}
+                   keepMounted
+                   PaperProps={{
                     sx: {
                       mt: 1.5,
                       width: 200,

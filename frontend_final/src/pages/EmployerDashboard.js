@@ -46,7 +46,7 @@ const [coverImage, setCoverImage] = useState("");
     location: '',
     description: '',
     requirements: '',
-    salary: { min: '', max: '', currency: 'USD' },
+    salary: { min: '', max: '', currency: 'INR' },
     jobType: 'Full-time',
     category: 'IT',
     experience: 'Entry Level'
@@ -159,11 +159,18 @@ const handleCoverUpload = async (e) => {
     fetchApplications();
   }, [fetchEmployerJobs, fetchApplications]);
 
-  useEffect(() => {
+useEffect(() => {
+  if (!user?._id) return;
+
   const fetchCompanyProfile = async () => {
     try {
       const res = await axios.get(
-        `http://127.0.0.1:8000/employer/company-profile/${user._id}`
+        `http://127.0.0.1:8000/employer/company-profile/${user._id}`,
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("token")}`
+          }
+        }
       );
 
       const data = res.data;
@@ -176,15 +183,17 @@ const handleCoverUpload = async (e) => {
       setLinkedinPage(data.linkedinPage || "");
       setCompanyLocation(data.location || "");
       setDescription(data.description || "");
+      setCompanyLogo(data.logo || "");
+      setCoverImage(data.coverImage || "");
 
     } catch (err) {
       console.log("No company profile yet");
     }
   };
 
-  if (user?._id) fetchCompanyProfile();
+  fetchCompanyProfile();
 
-}, [user]);
+}, [user?._id]);
 
   const handleCreateJob = async () => {
   try {
@@ -198,7 +207,7 @@ const handleCoverUpload = async (e) => {
         salary: {
           min: parseInt(newJob.salary?.min || 0),
           max: parseInt(newJob.salary?.max || 0),
-          currency: 'USD'
+          currency: 'INR'
         }
       },
       {
@@ -219,7 +228,7 @@ const handleCoverUpload = async (e) => {
       location: '',
       description: '',
       requirements: '',
-      salary: { min: '', max: '', currency: 'USD' },
+      salary: { min: '', max: '', currency: '' },
       jobType: 'Full-time',
       category: 'IT',
       experience: 'Entry Level'
@@ -255,9 +264,14 @@ const handleCompanyProfileSave = async () => {
       }
     );
 
-    // refresh profile data
+    // ✅ fetch updated profile with token
     const res = await axios.get(
-      `http://127.0.0.1:8000/employer/company-profile/${user._id}`
+      `http://127.0.0.1:8000/employer/company-profile/${user._id}`,
+      {
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem("token")}`
+        }
+      }
     );
 
     const data = res.data;
@@ -270,13 +284,15 @@ const handleCompanyProfileSave = async () => {
     setLinkedinPage(data.linkedinPage || "");
     setCompanyLocation(data.location || "");
     setDescription(data.description || "");
+    setCompanyLogo(data.logo || "");
+    setCoverImage(data.coverImage || "");
 
     setIsEditing(false);
 
     alert("Company profile updated successfully");
 
   } catch (error) {
-    console.error("Error saving profile:", error);
+    console.error("Error saving profile:", error.response?.data || error.message);
   }
 };
 const updateApplicationStatus = async (jobId, applicationId, status) => {
@@ -390,7 +406,7 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
                         />
                       </Box>
                       <Typography variant="h6" color="primary">
-                        ${job.salary.min} - ${job.salary.max}
+                        ₹{job.salary.min} - ₹{job.salary.max}
                       </Typography>
                     </Box>
                   </CardContent>
@@ -492,10 +508,7 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   value={companyName}
   onChange={(e)=>setCompanyName(e.target.value)}
   disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
-/>
+  />
           </Grid>
 
           <Grid item xs={12} md={6}>
@@ -504,10 +517,7 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   label="Website"
   value={website}
   onChange={(e)=>setWebsite(e.target.value)}
-  disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
+  disabled={!isEditing}  
 />
           </Grid>
 
@@ -518,9 +528,6 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   value={industry}
   onChange={(e)=>setIndustry(e.target.value)}
   disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
 />
           </Grid>
 
@@ -531,9 +538,6 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   value={companySize}
   onChange={(e)=>setCompanySize(e.target.value)}
   disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
 />
           </Grid>
 
@@ -570,9 +574,6 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   value={companyLocation}
   onChange={(e)=>setCompanyLocation(e.target.value)}
   disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
 />
           </Grid>
 
@@ -585,9 +586,6 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
   value={description}
   onChange={(e)=>setDescription(e.target.value)}
   disabled={!isEditing}
-  InputProps={{
-    readOnly: !isEditing
-  }}
 />
           </Grid>
 
@@ -653,20 +651,7 @@ const updateApplicationStatus = async (jobId, applicationId, status) => {
     </Card>
   </Box>
 )}
-{coverImage && (
-  <Box sx={{ mb: 3 }}>
-    <img
-      src={`http://127.0.0.1:8000/${coverImage}`}
-      alt="Cover"
-      style={{
-        width: "100%",
-        height: "200px",
-        objectFit: "cover",
-        borderRadius: "8px"
-      }}
-    />
-  </Box>
-)}
+
 {companyLogo && (
   <img
     src={`http://127.0.0.1:8000/${companyLogo}`}
